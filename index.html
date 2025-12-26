@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Queen ✨</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;700&family=Padauk:wght@400;700&display=swap');
+
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
+            overflow: hidden; font-family: 'Montserrat', 'Padauk', sans-serif; color: white;
+        }
+
+        #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+        #memory-stack {
+            position: fixed; inset: 0;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 2000px; z-index: 1;
+        }
+
+        .photo-frame {
+            position: absolute;
+            width: clamp(200px, 60vw, 280px); 
+            height: clamp(280px, 45vh, 380px);
+            border: 8px solid white;
+            background: #222;
+            object-fit: cover;
+            opacity: 0;
+            transform: translateZ(-1000px) rotateY(90deg) scale(0);
+            transition: all 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .photo-frame.show {
+            opacity: 1;
+            transform: translateZ(100px) rotate(var(--r)) translate(var(--tx), var(--ty));
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(255, 215, 0, 0.3);
+            z-index: 100;
+        }
+
+        .photo-frame.old {
+            opacity: 0.3;
+            transform: translateZ(-300px) rotate(var(--bg-r)) translate(var(--bg-x), var(--bg-y)) scale(0.8);
+            filter: blur(2px) brightness(0.6);
+            z-index: 10;
+        }
+
+        #loading {
+            position: fixed; inset: 0; background: black; z-index: 200;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        .start-btn {
+            padding: 15px 40px; background: gold; color: black; border: none;
+            border-radius: 50px; font-weight: bold; cursor: pointer; display: none;
+        }
+
+        .gift-box {
+            width: clamp(140px, 40vw, 200px);
+            cursor: pointer; filter: drop-shadow(0 0 30px gold);
+        }
+
+        #wish-card {
+            display: none; background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            padding: 30px; border-radius: 40px;
+            width: min(85%, 400px); text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            z-index: 300;
+        }
+
+        .romantic-name {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2.5rem, 8vw, 3.5rem); color: gold;
+        }
+
+        .vignette {
+            position: fixed; inset: 0; pointer-events: none; z-index: 5;
+            background: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.8) 100%);
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading">
+    <div style="color:gold; font-size:2rem; margin-bottom:10px;">✨</div>
+    <p id="loader-text">ခနလောက်စောင့်ပေးပါဗျာ...</p>
+    <button id="start-btn" class="start-btn" onclick="initApp()">Open Memories</button>
+</div>
+
+<canvas id="particles"></canvas>
+<div class="vignette"></div>
+
+<div id="memory-stack">
+    <img src="kay1.jpg" class="photo-frame">
+    <img src="kay2.jpg" class="photo-frame">
+    <img src="kay3.jpg" class="photo-frame">
+    <img src="kay4.jpg" class="photo-frame">
+    <img src="kay5.jpg" class="photo-frame">
+    <img src="kay6.jpg" class="photo-frame">
+    <img src="kay7.jpg" class="photo-frame">
+    <img src="kay8.jpg" class="photo-frame">
+    <img src="kay9.jpg" class="photo-frame">
+    <img src="kay10.jpg" class="photo-frame">
+    <img src="kay11.jpg" class="photo-frame">
+    <img src="kay12.jpg" class="photo-frame">
+    <img src="kay13.jpg" class="photo-frame">
+    <img src="kay14.jpg" class="photo-frame">
+    <img src="kay15.jpg" class="photo-frame">
+    <img src="kay16.jpg" class="photo-frame">
+    <img src="kay17.jpg" class="photo-frame">
+</div>
+
+<audio id="bg-music" loop src="music.mp3"></audio>
+
+<div class="content-area" style="position: absolute; inset:0; z-index:400; display:flex; justify-content:center; align-items:center; flex-direction:column; pointer-events:none;">
+    <div id="gift-wrapper" style="display:none; text-align:center; pointer-events:auto;">
+        <img src="https://pngimg.com/uploads/gift/gift_PNG5947.png" class="gift-box" onclick="startSurprise()">
+        <p style="color:gold; font-weight:bold; margin-top:20px;">GIFT FOR KAY KAY 🎁</p>
+    </div>
+
+    <div id="wish-card" style="pointer-events:auto;">
+        <h1 class="romantic-name">Kay Kay</h1>
+        <p id="typing" style="line-height:1.8; font-size: 1rem;"></p>
+        <p style="color:gold; font-weight:bold; margin-top:20px;">🎄 Merry Christmas ✨</p>
+    </div>
+</div>
+
+<script>
+const photos = document.querySelectorAll('.photo-frame');
+let current = 0;
+
+window.onload = async () => {
+    await new Promise(r => setTimeout(r, 2000));
+    document.getElementById('loader-text').style.display = "none";
+    document.getElementById('start-btn').style.display = "block";
+    initParticles();
+    drawParticles();
+};
+
+function setRandomPos(el) {
+    el.style.setProperty('--r', `${Math.random()*20-10}deg`);
+    el.style.setProperty('--tx', `${Math.random()*40-20}px`);
+    el.style.setProperty('--ty', `${Math.random()*40-20}px`);
+    el.style.setProperty('--bg-r', `${Math.random()*40-20}deg`);
+    el.style.setProperty('--bg-x', `${(Math.random() - 0.5) * window.innerWidth * 0.8}px`);
+    el.style.setProperty('--bg-y', `${(Math.random() - 0.5) * window.innerHeight * 0.8}px`);
+}
+
+async function showNextPhoto() {
+    photos.forEach(p => {
+        if(p.classList.contains('show')) {
+            p.classList.remove('show');
+            p.classList.add('old');
+        }
+    });
+    setRandomPos(photos[current]);
+    photos[current].classList.remove('old');
+    photos[current].classList.add('show');
+    
+    current = (current + 1) % photos.length;
+}
+
+async function initApp() {
+    document.getElementById('loading').style.display = "none";
+    for(let i=0; i < photos.length; i++) {
+        await showNextPhoto();
+        await new Promise(r => setTimeout(r, 600)); 
+    }
+    setInterval(showNextPhoto, 4000);
+    setTimeout(() => {
+        document.getElementById('gift-wrapper').style.display = "block";
+    }, 1000);
+}
+
+async function startSurprise() {
+    document.getElementById('bg-music').play().catch(()=>{});
+    document.getElementById('memory-stack').style.filter = "blur(10px) brightness(0.4)";
+    document.getElementById('gift-wrapper').style.display = "none";
+    document.getElementById('wish-card').style.display = "block";
+
+    setInterval(() => {
+        confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+    }, 2000);
+
+    const msg = `Kay Kay လေးရေ... 🎄\n\n Litmatch ကနေ Kay Kay နဲ့ သိခွင့်ရခဲ့တာကို တကယ်ပဲ ဝမ်းသာမိပါတယ်။ နေရောင်ခြည်လို အမြဲတမ်း တောက်ပပြီး စိတ်ချမ်းသာပါစေလို့ ဆုတောင်းပေးပါတယ်။ နေ့ရက်တိုင်းကိုလည်း အမြဲတမ်းပျော်ရွင်နိုင်ပါစေ\n\n ပျော်ရွှင်စရာကောင်းတဲ့ Christmas လေး ဖြစ်ပါစေနော်။  ✨`;
+
+    let i = 0;
+    const target = document.getElementById('typing');
+    async function type() {
+        if (i < msg.length) {
+            target.innerHTML += msg[i] === '\n' ? '<br>' : msg[i];
+            i++;
+            setTimeout(type, 70);
+        }
+    }
+    type();
+}
+
+/* --- SNOW & SPARKLE SYSTEM --- */
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function initParticles() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    particles = [];
+    for(let i=0; i<120; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 2 + 1,
+            speed: Math.random() * 1 + 0.5,
+            velX: (Math.random() - 0.5) * 0.3,
+            color: i % 2 === 0 ? "rgba(255, 215, 0, 0.5)" : "rgba(255, 255, 255, 0.7)"
+        });
+    }
+}
+
+function drawParticles() {
+    ctx.clearRect(0,0,canvas.width, canvas.height);
+    particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        p.y += p.speed;
+        p.x += p.velX;
+        if(p.y > canvas.height) p.y = -10;
+    });
+    requestAnimationFrame(drawParticles);
+}
+window.onresize = initParticles;
+</script>
+
+</body>
+</html>
